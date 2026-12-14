@@ -1,0 +1,632 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mashwar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, planner card on top, route as stacked line-coloured legs, line directory and fares below. */
+:root{
+  --bg:#F2F5F8; --surface:#FFFFFF; --surface-2:#E7EDF2; --ink:#0F1B26; --muted:#566878; --border:#D6DEE6;
+  --l1:#1F6FD1; --l2:#D23A3A; --l3:#13804A; --on-line:#FFFFFF; --mark-bg:#0F1B26;
+  --shadow:0 1px 2px rgba(15,27,38,.06),0 10px 28px rgba(15,27,38,.07);
+  --font-display:'Cairo','IBM Plex Sans Arabic',system-ui,sans-serif;
+  --font-body:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1319; --surface:#151D25; --surface-2:#1E2933; --ink:#EAF0F5; --muted:#9AAAB8; --border:#2B3743;
+    --l1:#4C94F2; --l2:#F26B66; --l3:#38C27C; --on-line:#0B1116; --mark-bg:#1E2933;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.28);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1319; --surface:#151D25; --surface-2:#1E2933; --ink:#EAF0F5; --muted:#9AAAB8; --border:#2B3743;
+  --l1:#4C94F2; --l2:#F26B66; --l3:#38C27C; --on-line:#0B1116; --mark-bg:#1E2933;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.28);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.5;padding-inline:16px;padding-block:8px 48px;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:680px;margin-inline:auto}
+h1,h2{margin:0}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px 20px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark{flex:none;border-radius:10px;background:var(--mark-bg)}
+.brand h1{font-family:var(--font-display);font-size:1.625rem;line-height:1.1;font-weight:800}
+.brand p{margin:2px 0 0;font-size:.8125rem;color:var(--muted)}
+.seg{display:inline-flex;flex:none;background:var(--surface-2);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font-weight:600;font-size:.875rem;padding:6px 14px;min-height:36px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+
+/* planner */
+.planner{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:14px;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);padding:6px 10px 6px 16px}
+[dir="rtl"] .planner{padding:6px 16px 6px 10px}
+.pts{display:flex;flex-direction:column;align-items:center;padding-block:26px}
+.pt-from{width:14px;height:14px;border-radius:50%;border:3px solid var(--ink)}
+.pt-line{flex:1;width:0;border-inline-start:2px dotted var(--muted);margin-block:4px}
+.pt-to{width:14px;height:14px;border-radius:3px;background:var(--ink)}
+.fields{display:flex;flex-direction:column;min-width:0}
+.field{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:68px;padding:8px 4px;background:transparent;border:0;text-align:start;cursor:pointer;width:100%;min-width:0}
+.field+.field{border-top:1px solid var(--border)}
+.field .lab{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[lang="ar"] .field .lab,[dir="rtl"] .field .lab{letter-spacing:0;text-transform:none;font-size:.8125rem}
+.field .val{font-family:var(--font-display);font-size:1.25rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.swap{align-self:center;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--bg);display:grid;place-items:center;cursor:pointer}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 16px;min-height:40px;font-weight:500;font-size:.9375rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.hint{margin:12px 2px 0;font-size:.875rem;color:var(--muted)}
+
+/* result */
+#result{margin-top:20px}
+.empty{padding:20px;border:1px dashed var(--border);border-radius:16px;color:var(--muted);text-align:center;margin:0}
+.summary{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px 18px 16px;box-shadow:var(--shadow)}
+.rtitle{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-family:var(--font-display);font-size:1.25rem;font-weight:800;line-height:1.3;margin-bottom:14px}
+.rtitle svg{flex:none;color:var(--muted)}
+[dir="rtl"] .rtitle svg{transform:scaleX(-1)}
+.bar{display:flex;gap:3px;height:10px;margin-bottom:16px}
+.bar span{flex:var(--g) 1 0;min-width:12px;background:var(--c);border-radius:5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.5rem,1fr));gap:10px}
+.stat b{display:block;font-family:var(--font-display);font-size:1.875rem;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.stat small{font-size:.8125rem;color:var(--muted)}
+.legs{display:grid;gap:10px;margin-top:12px}
+.leg{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px 18px}
+.lh{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.badge{flex:none;width:38px;height:38px;border-radius:11px;background:var(--lc);color:var(--on-line);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:1.125rem}
+.lh .t{min-width:0}
+.lh .t strong{display:block;font-weight:600;line-height:1.3}
+.lh .t span{display:block;color:var(--muted);font-size:.875rem;line-height:1.35}
+.hops{margin-inline-start:auto;font-size:.875rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rail{list-style:none;margin:0;padding:0;padding-inline-start:34px;position:relative}
+.rail::before{content:"";position:absolute;inset-inline-start:11px;top:20px;bottom:20px;width:4px;background:var(--lc);border-radius:2px}
+.stop{position:relative}
+.stop.end{display:flex;align-items:center;gap:10px;min-height:48px;padding-block:6px}
+.stop.end .dot{position:absolute;inset-inline-start:-30px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--surface);border:4px solid var(--lc)}
+.sn{min-width:0}
+.sn b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.sn small{display:block;color:var(--muted);font-size:.8125rem;line-height:1.3}
+.tag{margin-inline-start:auto;flex:none;font-size:.75rem;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.mid summary{display:flex;align-items:center;gap:8px;min-height:36px;color:var(--muted);font-size:.9375rem;cursor:pointer;list-style:none}
+.mid summary::-webkit-details-marker{display:none}
+.mid summary::before{content:"";position:absolute;inset-inline-start:-25px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--lc)}
+.mid summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px)}
+.mid details[open] summary::after{transform:rotate(225deg) translateY(-1px)}
+.mid ul{list-style:none;margin:2px 0 6px;padding:0}
+.mid li{position:relative;padding-block:6px;font-size:.9375rem;line-height:1.3}
+.mid li::before{content:"";position:absolute;inset-inline-start:-25px;top:50%;transform:translateY(-50%);width:10px;height:10px;border-radius:50%;background:var(--lc)}
+.note{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border);color:var(--muted);font-size:.875rem;line-height:1.45}
+.note svg{flex:none;margin-top:2px}
+.xfer{display:flex;align-items:center;gap:12px;padding:6px 18px}
+.xfer .pair{display:flex;align-items:center;gap:6px;flex:none}
+.xfer .pair svg{color:var(--muted)}
+[dir="rtl"] .xfer .pair svg{transform:scaleX(-1)}
+.lc{display:inline-grid;place-items:center;min-width:22px;height:22px;padding-inline:4px;border-radius:7px;background:var(--c);color:var(--on-line);font-family:var(--font-display);font-weight:800;font-size:.75rem;line-height:1}
+.xfer p{margin:0;font-size:.9375rem;line-height:1.35;color:var(--muted)}
+.xfer p b{color:var(--ink);font-weight:600}
+
+/* directory and fares */
+.dir,.fares{margin-top:36px}
+.dir h2,.fares h2{font-family:var(--font-display);font-size:1.125rem;font-weight:800;margin-bottom:12px}
+details.line{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:8px}
+details.line>summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;cursor:pointer;list-style:none}
+details.line>summary::-webkit-details-marker{display:none}
+details.line .lt{min-width:0}
+details.line .lt strong{display:block;font-weight:600;line-height:1.3}
+details.line .lt span{display:block;font-size:.8125rem;color:var(--muted);line-height:1.35}
+details.line .cnt{margin-inline-start:auto;font-size:.8125rem;color:var(--muted);white-space:nowrap}
+details.line .chev{flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px)}
+details.line[open] .chev{transform:rotate(225deg) translateY(-1px)}
+.stgrid{list-style:none;margin:0;padding:2px 14px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:4px 12px}
+.stgrid li{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 0;border-top:1px solid var(--border)}
+.stgrid li.sub{grid-column:1/-1;border-top:0;padding:12px 0 2px;font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[dir="rtl"] .stgrid li.sub{letter-spacing:0;text-transform:none;font-size:.8125rem}
+.stgrid .sn b{font-weight:500;font-size:.9375rem}
+.stgrid .chips{margin-inline-start:auto;display:flex;gap:4px;flex:none}
+.tiers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:8px}
+.tiers li{display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.tiers li[aria-current="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tiers b{font-family:var(--font-display);font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
+.tiers span{font-size:.8125rem;color:var(--muted);line-height:1.35}
+.fnote{margin:12px 2px 0;font-size:.8125rem;color:var(--muted);line-height:1.6}
+.foot{margin:28px 2px 0;font-size:.8125rem;color:var(--muted);line-height:1.6}
+
+/* station picker */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(8,14,20,.55);display:grid;align-items:end;justify-items:center}
+.panel{width:100%;max-width:520px;max-height:min(88vh,720px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:24px 24px 0 0;padding:16px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+@media (min-width:640px){.sheet{align-items:center}.panel{border-radius:24px;padding-bottom:16px}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sh-head h2{font-family:var(--font-display);font-size:1.25rem;font-weight:800}
+.x{width:40px;height:40px;border-radius:50%;border:0;background:var(--surface-2);display:grid;place-items:center;cursor:pointer}
+.search{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--ink);padding-inline:14px;font:inherit;font-size:1rem}
+.plist{list-style:none;margin:10px -4px 0;padding:0 4px;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}
+.pick{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 12px;border:0;border-radius:12px;background:transparent;text-align:start;cursor:pointer}
+.pick:hover{background:var(--surface-2)}
+.pick[aria-current="true"]{background:var(--surface-2)}
+.pick .chips{margin-inline-start:auto;display:flex;gap:4px;flex:none}
+.pick .sn b{font-weight:500}
+.none{padding:20px 12px;color:var(--muted);text-align:center}
+
+@media (prefers-reduced-motion:no-preference){
+  .mid summary::after,details.line .chev{transition:transform .15s ease}
+}
+@media (max-width:380px){
+  .brand p{display:none}
+  .leg{padding-inline:14px}
+}
+</style>
+
+<div id="app" lang="en" dir="ltr">
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" width="38" height="38" aria-hidden="true">
+          <rect x="7" y="8" width="18" height="4" rx="2" style="fill:var(--l1)"/>
+          <rect x="7" y="14" width="13" height="4" rx="2" style="fill:var(--l2)"/>
+          <rect x="7" y="20" width="16" height="4" rx="2" style="fill:var(--l3)"/>
+        </svg>
+        <div>
+          <h1 id="brand">Mashwar</h1>
+          <p id="sub"></p>
+        </div>
+      </div>
+      <div class="seg" role="group" id="langSeg" aria-label="Language / اللغة">
+        <button type="button" id="langEn" lang="en" aria-pressed="true">EN</button>
+        <button type="button" id="langAr" lang="ar" aria-pressed="false">عربي</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="planner" id="planner">
+        <div class="pts" aria-hidden="true"><span class="pt-from"></span><span class="pt-line"></span><span class="pt-to"></span></div>
+        <div class="fields">
+          <button type="button" class="field" id="fromBtn"><span class="lab" id="fromLab"></span><span class="val" id="fromVal"></span></button>
+          <button type="button" class="field" id="toBtn"><span class="lab" id="toLab"></span><span class="val" id="toVal"></span></button>
+        </div>
+        <button type="button" class="swap" id="swap">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M8 20l-3-3M8 20l3-3"/><path d="M16 20V4M16 4l-3 3M16 4l3 3"/></svg>
+        </button>
+      </section>
+      <div class="modes" role="group" id="modes">
+        <button type="button" class="chip" id="modeFast" aria-pressed="true"></button>
+        <button type="button" class="chip" id="modeFew" aria-pressed="false"></button>
+      </div>
+      <p class="hint" id="hint"></p>
+
+      <div id="result" aria-live="polite"></div>
+
+      <section class="dir" id="dir"></section>
+      <section class="fares" id="fares"></section>
+    </main>
+    <p class="foot" id="foot"></p>
+  </div>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sh-head">
+        <h2 id="sheetTitle"></h2>
+        <button type="button" class="x" id="sheetClose">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <input class="search" id="q" type="search" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <ul class="plist" id="plist"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==CORE-START==
+const HOP_MIN = 2, CHANGE_MIN = 5, CHANGE_AVOID = 60;
+const FARES = [{max:9,fare:10},{max:16,fare:12},{max:23,fare:15},{max:Infinity,fare:20}];
+
+const S = {};
+function def(rows){ rows.forEach(function(r){ S[r[0]] = {id:r[0], en:r[1], ar:r[2], alias:r[3] || ''}; }); }
+
+def([
+  // Line 1
+  ['helwan','Helwan','حلوان'],['ain-helwan','Ain Helwan','عين حلوان'],['helwan-univ','Helwan University','جامعة حلوان'],
+  ['wadi-hof','Wadi Hof','وادي حوف'],['hadayek-helwan','Hadayek Helwan','حدائق حلوان'],['maasara','El-Maasara','المعصرة'],
+  ['tora-asmant','Tora El-Asmant','طرة الأسمنت'],['kozzika','Kozzika','كوتسيكا'],['tora-balad','Tora El-Balad','طرة البلد'],
+  ['sakanat-maadi','Sakanat El-Maadi','ثكنات المعادي'],['maadi','Maadi','المعادي'],['hadayek-maadi','Hadayek El-Maadi','حدائق المعادي'],
+  ['dar-salam','Dar El-Salam','دار السلام'],['zahraa','El-Zahraa','الزهراء'],['mar-girgis','Mar Girgis','مار جرجس','Coptic Cairo مصر القديمة'],
+  ['malek-saleh','El-Malek El-Saleh','الملك الصالح'],['sayeda-zeinab','Al-Sayeda Zeinab','السيدة زينب'],['saad-zaghloul','Saad Zaghloul','سعد زغلول'],
+  ['sadat','Sadat','السادات','Tahrir التحرير'],['nasser','Nasser','جمال عبدالناصر','Gamal Abdel Nasser ناصر'],['orabi','Orabi','عرابي'],
+  ['shohadaa','Al-Shohadaa','الشهداء','Ramses Mubarak رمسيس مبارك'],['ghamra','Ghamra','غمرة'],['demerdash','El-Demerdash','الدمرداش'],
+  ['manshiet-sadr','Manshiet El-Sadr','منشية الصدر'],['kobri-qobba','Kobri El-Qobba','كوبري القبة'],['hammamat-qobba','Hammamat El-Qobba','حمامات القبة'],
+  ['saray-qobba','Saray El-Qobba','ساراي القبة'],['hadayeq-zaitoun','Hadayeq El-Zaitoun','حدائق الزيتون'],['helmeyet-zaitoun','Helmeyet El-Zaitoun','حلمية الزيتون'],
+  ['matareyya','El-Matareyya','المطرية'],['ain-shams','Ain Shams','عين شمس'],['ezbet-nakhl','Ezbet El-Nakhl','عزبة النخل'],
+  ['marg','El-Marg','المرج'],['new-marg','New El-Marg','المرج الجديدة'],
+  // Line 2
+  ['mounib','El-Mounib','المنيب'],['sakiat-mekky','Sakiat Mekky','ساقية مكي'],['omm-masryeen','Omm El-Masryeen','أم المصريين'],
+  ['giza','El-Giza','الجيزة'],['faisal','Faisal','فيصل'],['cairo-univ','Cairo University','جامعة القاهرة'],
+  ['bohoth','El-Bohoth','البحوث'],['dokki','Dokki','الدقي'],['opera','Opera','الأوبرا'],
+  ['mohamed-naguib','Mohamed Naguib','محمد نجيب'],['attaba','Attaba','العتبة','Ataba'],
+  ['masarra','Masarra','مسرة'],['rod-farag','Rod El-Farag','روض الفرج'],['st-teresa','St. Teresa','سانتا تريزا'],
+  ['khalafawy','Khalafawy','الخلفاوي'],['mezallat','Mezallat','المظلات'],['kolleyet-zeraa','Kolleyet El-Zeraa','كلية الزراعة'],
+  ['shubra-kheima','Shubra El-Kheima','شبرا الخيمة'],
+  // Line 3, trunk
+  ['adly-mansour','Adly Mansour','عدلي منصور'],['haykestep','El Haykestep','الهايكستب'],['omar-khattab','Omar Ibn El-Khattab','عمر بن الخطاب'],
+  ['qobaa','Qobaa','قباء'],['hesham-barakat','Hesham Barakat','هشام بركات'],['nozha','El-Nozha','النزهة'],
+  ['nadi-shams','Nadi El-Shams','نادي الشمس'],['alf-maskan','Alf Maskan','ألف مسكن'],['heliopolis-sq','Heliopolis Square','ميدان هليوبوليس','Heliopolis هليوبوليس'],
+  ['haroun','Haroun','هارون'],['ahram','Al-Ahram','الأهرام'],['koleyet-banat','Koleyet El-Banat','كلية البنات'],
+  ['stadium','Stadium','الإستاد','Cairo Stadium استاد القاهرة'],['fair-zone','Fair Zone','أرض المعارض'],['abbassia','Abbassia','العباسية'],
+  ['abdou-pasha','Abdou Pasha','عبده باشا'],['geish','El-Geish','الجيش'],['bab-shaaria','Bab El-Shaaria','باب الشعرية'],
+  ['maspero','Maspero','ماسبيرو'],['safaa-hegazy','Safaa Hegazy','صفاء حجازي','Zamalek الزمالك'],['kit-kat','Kit Kat','الكيت كات','Kitkat'],
+  // Line 3, Imbaba branch
+  ['sudan','Sudan','السودان'],['imbaba','Imbaba','إمبابة'],['bohy','El-Bohy','البوهي'],['qawmia','El-Qawmia','القومية'],
+  ['ring-road','Ring Road','الطريق الدائري'],['rod-farag-corridor','Rod El-Farag Corridor','محور روض الفرج'],
+  // Line 3, Cairo University branch
+  ['tawfikia','Tawfikia','التوفيقية'],['wadi-nile','Wadi El-Nile','وادي النيل'],['gamat-dowal','Gamat El-Dowal','جامعة الدول العربية'],
+  ['boulak-dakrour','Boulak El-Dakrour','بولاق الدكرور']
+]);
+
+const L1 = ['helwan','ain-helwan','helwan-univ','wadi-hof','hadayek-helwan','maasara','tora-asmant','kozzika','tora-balad','sakanat-maadi','maadi','hadayek-maadi','dar-salam','zahraa','mar-girgis','malek-saleh','sayeda-zeinab','saad-zaghloul','sadat','nasser','orabi','shohadaa','ghamra','demerdash','manshiet-sadr','kobri-qobba','hammamat-qobba','saray-qobba','hadayeq-zaitoun','helmeyet-zaitoun','matareyya','ain-shams','ezbet-nakhl','marg','new-marg'];
+const L2 = ['mounib','sakiat-mekky','omm-masryeen','giza','faisal','cairo-univ','bohoth','dokki','opera','sadat','mohamed-naguib','attaba','shohadaa','masarra','rod-farag','st-teresa','khalafawy','mezallat','kolleyet-zeraa','shubra-kheima'];
+const L3_TRUNK = ['adly-mansour','haykestep','omar-khattab','qobaa','hesham-barakat','nozha','nadi-shams','alf-maskan','heliopolis-sq','haroun','ahram','koleyet-banat','stadium','fair-zone','abbassia','abdou-pasha','geish','bab-shaaria','attaba','nasser','maspero','safaa-hegazy','kit-kat'];
+const BR_A = ['sudan','imbaba','bohy','qawmia','ring-road','rod-farag-corridor'];
+const BR_B = ['tawfikia','wadi-nile','gamat-dowal','boulak-dakrour','cairo-univ'];
+
+const LINES = {
+  '1': {color:'--l1', orders:[L1], ends:['helwan','new-marg'], groups:[{ids:L1}]},
+  '2': {color:'--l2', orders:[L2], ends:['mounib','shubra-kheima'], groups:[{ids:L2}]},
+  '3': {color:'--l3', orders:[L3_TRUNK.concat(BR_A), L3_TRUNK.concat(BR_B)], ends:['adly-mansour','rod-farag-corridor'],
+        groups:[{ids:L3_TRUNK},{label:'branchA',ids:BR_A},{label:'branchB',ids:BR_B}]}
+};
+
+function lineStations(ln){
+  const seen = [];
+  LINES[ln].orders.forEach(function(o){ o.forEach(function(id){ if(seen.indexOf(id) < 0) seen.push(id); }); });
+  return seen;
+}
+const STLINES = {};
+Object.keys(LINES).forEach(function(ln){ lineStations(ln).forEach(function(id){ (STLINES[id] = STLINES[id] || []).push(ln); }); });
+
+function buildGraph(changeCost){
+  const adj = new Map();
+  const add = function(a,b,c,transfer){ if(!adj.has(a)) adj.set(a,[]); adj.get(a).push({to:b, cost:c, transfer:!!transfer}); };
+  const seen = new Set();
+  Object.keys(LINES).forEach(function(ln){
+    LINES[ln].orders.forEach(function(order){
+      for(let i = 0; i < order.length - 1; i++){
+        const a = order[i], b = order[i+1], k = ln + '|' + a + '|' + b;
+        if(seen.has(k)) continue;
+        seen.add(k);
+        add(a+'@'+ln, b+'@'+ln, HOP_MIN); add(b+'@'+ln, a+'@'+ln, HOP_MIN);
+      }
+    });
+  });
+  Object.keys(STLINES).forEach(function(id){
+    const ls = STLINES[id];
+    ls.forEach(function(a){ ls.forEach(function(b){ if(a !== b) add(id+'@'+a, id+'@'+b, changeCost, true); }); });
+  });
+  return adj;
+}
+const GRAPHS = {fast: buildGraph(CHANGE_MIN), fewest: buildGraph(CHANGE_AVOID)};
+
+function fareFor(hops){
+  for(let i = 0; i < FARES.length; i++){ if(hops <= FARES[i].max) return {fare:FARES[i].fare, tier:i}; }
+  return {fare:FARES[FARES.length-1].fare, tier:FARES.length-1};
+}
+
+function terminals(ln, seq, increasing){
+  if(ln !== '3') return [LINES[ln].ends[increasing ? 1 : 0]];
+  const a = seq.some(function(id){ return BR_A.indexOf(id) >= 0; });
+  const b = seq.some(function(id){ return BR_B.indexOf(id) >= 0; });
+  if(a && b) return ['kit-kat'];
+  if(!increasing) return ['adly-mansour'];
+  if(a) return ['rod-farag-corridor'];
+  if(b) return ['cairo-univ'];
+  return ['rod-farag-corridor','cairo-univ'];
+}
+
+function findRoute(fromId, toId, mode){
+  if(!S[fromId] || !S[toId] || fromId === toId) return null;
+  const adj = GRAPHS[mode] || GRAPHS.fast;
+  const nodes = Array.from(adj.keys());
+  const dist = new Map(), prev = new Map(), done = new Set();
+  nodes.forEach(function(k){ dist.set(k, Infinity); });
+  nodes.forEach(function(k){ if(k.indexOf(fromId + '@') === 0) dist.set(k, 0); });
+  for(;;){
+    let u = null, best = Infinity;
+    for(let i = 0; i < nodes.length; i++){
+      const k = nodes[i];
+      if(!done.has(k) && dist.get(k) < best){ best = dist.get(k); u = k; }
+    }
+    if(u === null) break;
+    done.add(u);
+    adj.get(u).forEach(function(e){
+      const nd = best + e.cost;
+      if(nd < dist.get(e.to)){ dist.set(e.to, nd); prev.set(e.to, u); }
+    });
+  }
+  let end = null, endCost = Infinity;
+  nodes.forEach(function(k){ if(k.indexOf(toId + '@') === 0 && dist.get(k) < endCost){ endCost = dist.get(k); end = k; } });
+  if(end === null) return null;
+  const path = [end];
+  while(prev.has(path[0])) path.unshift(prev.get(path[0]));
+
+  const legs = [];
+  let cur = null;
+  path.forEach(function(node){
+    const p = node.split('@'), id = p[0], ln = p[1];
+    if(!cur || cur.line !== ln){ cur = {line:ln, seq:[id]}; legs.push(cur); }
+    else if(cur.seq[cur.seq.length-1] !== id) cur.seq.push(id);
+  });
+  const real = legs.filter(function(l){ return l.seq.length > 1; });
+  real.forEach(function(l){
+    const a = l.seq[0], b = l.seq[1];
+    const order = LINES[l.line].orders.find(function(o){ return o.indexOf(a) >= 0 && o.indexOf(b) >= 0; });
+    l.increasing = order.indexOf(b) > order.indexOf(a);
+    l.terminals = terminals(l.line, l.seq, l.increasing);
+    l.hops = l.seq.length - 1;
+    l.split = l.line === '3' && l.seq.indexOf('kit-kat') >= 0 &&
+      l.seq.some(function(id){ return BR_A.indexOf(id) >= 0 || BR_B.indexOf(id) >= 0; });
+  });
+  const hops = real.reduce(function(s,l){ return s + l.hops; }, 0);
+  const changes = real.length - 1;
+  const f = fareFor(hops);
+  return {legs:real, hops:hops, changes:changes, minutes:hops * HOP_MIN + changes * CHANGE_MIN, fare:f.fare, tier:f.tier};
+}
+// ==CORE-END==
+</script>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var app = $('app');
+  var AR_DIG = '٠١٢٣٤٥٦٧٨٩';
+
+  var T = {
+    en: {
+      sub:'Cairo Metro route finder', from:'From', to:'To', choose:'Choose a station', search:'Search stations',
+      none:'No station matches that name.', close:'Close', swap:'Swap stations', fast:'Fastest', fewest:'Fewest changes',
+      modes:'Route preference', sample:'Showing a sample trip. Choose your own stations above.',
+      board:'Board', change:'Change', exit:'Exit', towards:'Towards', between:'in between', changeTo:'Change to', at:'at',
+      same:'Choose two different stations.', lines:'Lines', fares:'Fares', or:' or ', plannerLabel:'Trip planner',
+      kit:'Line 3 splits at Kit Kat. You may need to change trains here, so check the destination sign.',
+      branchA:'Branch to Rod El-Farag Corridor', branchB:'Branch to Cairo University',
+      faresNote:'Prices from 27 March 2026. A ticket is priced by the number of stations you travel.',
+      foot:'Independent guide, not affiliated with the Cairo Metro operator. Times are estimates at about 2 minutes per station and 5 minutes per change. Closures and service changes are not shown.',
+      lineName:{'1':'Line 1','2':'Line 2','3':'Line 3'},
+      lineRoute:{'1':'Helwan to New El-Marg','2':'El-Mounib to Shubra El-Kheima','3':'Adly Mansour to Rod El-Farag Corridor and Cairo University'}
+    },
+    ar: {
+      sub:'مخطط رحلات مترو القاهرة', from:'من', to:'إلى', choose:'اختر محطة', search:'ابحث عن محطة',
+      none:'لا توجد محطة بهذا الاسم.', close:'إغلاق', swap:'عكس الاتجاه', fast:'الأسرع', fewest:'أقل تحويلات',
+      modes:'تفضيل المسار', sample:'هذه رحلة تجريبية. اختر محطاتك من الأعلى.',
+      board:'ركوب', change:'تحويل', exit:'نزول', towards:'اتجاه', between:'بينهما', changeTo:'حوّل إلى', at:'في محطة',
+      same:'اختر محطتين مختلفتين.', lines:'الخطوط', fares:'أسعار التذاكر', or:' أو ', plannerLabel:'مخطط الرحلة',
+      kit:'ينقسم الخط الثالث عند محطة الكيت كات. قد تحتاج إلى تغيير القطار هنا، فتأكد من وجهة القطار على اللافتة.',
+      branchA:'فرع محور روض الفرج', branchB:'فرع جامعة القاهرة',
+      faresNote:'الأسعار سارية من ٢٧ مارس ٢٠٢٦. يُحدَّد سعر التذكرة حسب عدد المحطات التي تقطعها.',
+      foot:'دليل مستقل وغير تابع لمشغّل مترو القاهرة. الأوقات تقديرية بمعدل دقيقتين تقريبًا لكل محطة و٥ دقائق لكل تحويل. لا يعرض التطبيق الإغلاقات أو تغييرات التشغيل.',
+      lineName:{'1':'الخط الأول','2':'الخط الثاني','3':'الخط الثالث'},
+      lineRoute:{'1':'من حلوان إلى المرج الجديدة','2':'من المنيب إلى شبرا الخيمة','3':'من عدلي منصور إلى محور روض الفرج وجامعة القاهرة'}
+    }
+  };
+  var UNITS = {
+    en: {stop:['stop','stops'], change:['change','changes'], min:['min','min'], egp:['EGP','EGP']},
+    ar: {stop:['محطة','محطتان','محطات','محطة'], change:['تحويلة','تحويلتان','تحويلات','تحويلة'], min:['دقيقة','دقيقتان','دقائق','دقيقة'], egp:['جنيه','جنيهان','جنيهات','جنيه']}
+  };
+
+  var state = {lang:'en', from:'maadi', to:'heliopolis-sq', mode:'fast', sample:true, pick:null, open:{}};
+  try{
+    var saved = localStorage.getItem('mashwar-lang');
+    if(saved === 'ar' || saved === 'en') state.lang = saved;
+    else if(String(navigator.language || '').toLowerCase().indexOf('ar') === 0) state.lang = 'ar';
+  }catch(e){}
+
+  function t(){ return T[state.lang]; }
+  function n(x){ return state.lang === 'ar' ? String(x).replace(/\d/g, function(d){ return AR_DIG[d]; }) : String(x); }
+  function name(id){ return S[id][state.lang]; }
+  function otherLang(){ return state.lang === 'ar' ? 'en' : 'ar'; }
+  function other(id){ return S[id][otherLang()]; }
+  function unit(kind, num){
+    var u = UNITS[state.lang][kind];
+    if(state.lang === 'en') return num === 1 ? u[0] : u[1];
+    if(num === 1) return u[0];
+    if(num === 2) return u[1];
+    if(num >= 3 && num <= 10) return u[2];
+    if(num === 0) return u[2];
+    return u[3];
+  }
+  function count(kind, num){ return n(num) + ' ' + unit(kind, num); }
+  function chips(id){
+    return (STLINES[id] || []).map(function(ln){
+      return '<span class="lc" role="img" aria-label="' + t().lineName[ln] + '" style="--c:var(' + LINES[ln].color + ')">' + n(ln) + '</span>';
+    }).join('');
+  }
+  function sn(id, withOther){
+    return '<div class="sn"><b>' + name(id) + '</b>' + (withOther ? '<small lang="' + otherLang() + '">' + other(id) + '</small>' : '') + '</div>';
+  }
+  function termNames(ids){ return ids.map(name).join(t().or); }
+
+  var ICON_INFO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+  var ICON_ARROW = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+  function renderResult(){
+    var el = $('result'), tx = t();
+    state.tier = -1;
+    if(!state.from || !state.to){ el.innerHTML = '<p class="empty">' + tx.choose + '</p>'; return; }
+    if(state.from === state.to){ el.innerHTML = '<p class="empty">' + tx.same + '</p>'; return; }
+    var r = findRoute(state.from, state.to, state.mode);
+    if(!r){ el.innerHTML = '<p class="empty">' + tx.same + '</p>'; return; }
+
+    var html = '<section class="summary" aria-labelledby="rt">' +
+      '<h2 class="rtitle" id="rt"><span>' + name(state.from) + '</span>' + ICON_ARROW + '<span>' + name(state.to) + '</span></h2>' +
+      '<div class="bar" aria-hidden="true">' + r.legs.map(function(l){
+        return '<span style="--g:' + l.hops + ';--c:var(' + LINES[l.line].color + ')"></span>';
+      }).join('') + '</div>' +
+      '<div class="stats">' +
+        '<div class="stat"><b>' + n(r.minutes) + '</b><small>' + unit('min', r.minutes) + '</small></div>' +
+        '<div class="stat"><b>' + n(r.hops) + '</b><small>' + unit('stop', r.hops) + '</small></div>' +
+        '<div class="stat"><b>' + n(r.changes) + '</b><small>' + unit('change', r.changes) + '</small></div>' +
+        '<div class="stat"><b>' + n(r.fare) + '</b><small>' + unit('egp', r.fare) + '</small></div>' +
+      '</div></section><div class="legs">';
+
+    r.legs.forEach(function(l, i){
+      var last = i === r.legs.length - 1;
+      var L = LINES[l.line];
+      var first = l.seq[0], finish = l.seq[l.seq.length - 1];
+      var mid = l.seq.slice(1, -1);
+      if(i > 0){
+        var prevLine = r.legs[i-1].line;
+        html += '<div class="xfer"><div class="pair"><span class="lc" style="--c:var(' + LINES[prevLine].color + ')">' + n(prevLine) + '</span>' + ICON_ARROW +
+          '<span class="lc" style="--c:var(' + L.color + ')">' + n(l.line) + '</span></div>' +
+          '<p><b>' + tx.changeTo + ' ' + tx.lineName[l.line] + '</b><br>' + tx.at + ' ' + name(first) + '</p></div>';
+      }
+      html += '<article class="leg" style="--lc:var(' + L.color + ')">' +
+        '<div class="lh"><span class="badge" aria-hidden="true">' + n(l.line) + '</span>' +
+        '<div class="t"><strong>' + tx.lineName[l.line] + '</strong><span>' + tx.towards + ' ' + termNames(l.terminals) + '</span></div>' +
+        '<span class="hops">' + count('stop', l.hops) + '</span></div>' +
+        '<ol class="rail">' +
+        '<li class="stop end"><span class="dot"></span>' + sn(first, i === 0) + '<span class="tag">' + tx.board + '</span></li>' +
+        (mid.length ? '<li class="stop mid"><details><summary>' + count('stop', mid.length) + ' ' + tx.between + '</summary><ul>' +
+          mid.map(function(id){ return '<li>' + name(id) + '</li>'; }).join('') + '</ul></details></li>' : '') +
+        '<li class="stop end"><span class="dot"></span>' + sn(finish, last) + '<span class="tag">' + (last ? tx.exit : tx.change) + '</span></li>' +
+        '</ol>' +
+        (l.split ? '<p class="note">' + ICON_INFO + '<span>' + tx.kit + '</span></p>' : '') +
+        '</article>';
+    });
+    html += '</div>';
+    el.innerHTML = html;
+    state.tier = r.tier;
+  }
+
+  function renderDirectory(){
+    var tx = t(), html = '<h2>' + tx.lines + '</h2>';
+    Object.keys(LINES).forEach(function(ln){
+      var L = LINES[ln], total = lineStations(ln).length;
+      html += '<details class="line" data-ln="' + ln + '"' + (state.open[ln] ? ' open' : '') + ' style="--lc:var(' + L.color + ')">' +
+        '<summary><span class="badge" aria-hidden="true">' + n(ln) + '</span>' +
+        '<span class="lt"><strong>' + tx.lineName[ln] + '</strong><span>' + tx.lineRoute[ln] + '</span></span>' +
+        '<span class="cnt">' + count('stop', total) + '</span><span class="chev" aria-hidden="true"></span></summary><ul class="stgrid">';
+      L.groups.forEach(function(g){
+        if(g.label) html += '<li class="sub">' + tx[g.label] + '</li>';
+        g.ids.forEach(function(id){
+          var others = (STLINES[id] || []).filter(function(x){ return x !== ln; });
+          html += '<li>' + sn(id, true) + '<span class="chips">' + others.map(function(x){
+            return '<span class="lc" role="img" aria-label="' + tx.lineName[x] + '" style="--c:var(' + LINES[x].color + ')">' + n(x) + '</span>';
+          }).join('') + '</span></li>';
+        });
+      });
+      html += '</ul></details>';
+    });
+    $('dir').innerHTML = html;
+  }
+
+  function renderFares(){
+    var tx = t(), html = '<h2>' + tx.fares + '</h2><ul class="tiers">';
+    FARES.forEach(function(f, i){
+      var label;
+      if(state.lang === 'ar'){
+        label = f.max === Infinity ? 'أكثر من ' + n(FARES[i-1].max) + ' محطة' : 'حتى ' + n(f.max) + ' ' + unit('stop', f.max);
+      } else {
+        label = f.max === Infinity ? 'More than ' + FARES[i-1].max + ' stops' : 'Up to ' + f.max + ' stops';
+      }
+      html += '<li' + (state.tier === i ? ' aria-current="true"' : '') + '><b>' + n(f.fare) + ' ' + unit('egp', f.fare) + '</b><span>' + label + '</span></li>';
+    });
+    html += '</ul><p class="fnote">' + tx.faresNote + '</p>';
+    $('fares').innerHTML = html;
+  }
+
+  function renderStatic(){
+    var tx = t();
+    app.lang = state.lang; app.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+    $('brand').textContent = state.lang === 'ar' ? 'مشوار' : 'Mashwar';
+    $('sub').textContent = tx.sub;
+    $('langEn').setAttribute('aria-pressed', String(state.lang === 'en'));
+    $('langAr').setAttribute('aria-pressed', String(state.lang === 'ar'));
+    $('planner').setAttribute('aria-label', tx.plannerLabel);
+    $('fromLab').textContent = tx.from; $('toLab').textContent = tx.to;
+    $('fromVal').textContent = state.from ? name(state.from) : tx.choose;
+    $('toVal').textContent = state.to ? name(state.to) : tx.choose;
+    $('swap').setAttribute('aria-label', tx.swap);
+    $('modes').setAttribute('aria-label', tx.modes);
+    $('modeFast').textContent = tx.fast; $('modeFew').textContent = tx.fewest;
+    $('modeFast').setAttribute('aria-pressed', String(state.mode === 'fast'));
+    $('modeFew').setAttribute('aria-pressed', String(state.mode === 'fewest'));
+    $('hint').textContent = state.sample ? tx.sample : '';
+    $('hint').hidden = !state.sample;
+    $('foot').textContent = tx.foot;
+    $('sheetClose').setAttribute('aria-label', tx.close);
+    $('q').setAttribute('placeholder', tx.search);
+    $('q').setAttribute('aria-label', tx.search);
+  }
+
+  function render(){ renderStatic(); renderResult(); renderDirectory(); renderFares(); if(!$('sheet').hidden) renderPickList(); }
+
+  /* picker */
+  function norm(s){
+    return String(s).toLowerCase().normalize('NFKD')
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/[-'’.]/g, ' ').replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+  }
+  var HAY = {};
+  Object.keys(S).forEach(function(id){ HAY[id] = norm(S[id].en + ' ' + S[id].ar + ' ' + S[id].alias); });
+  var lastTrigger = null;
+
+  function renderPickList(){
+    var q = norm($('q').value), coll = new Intl.Collator(state.lang === 'ar' ? 'ar' : 'en');
+    var ids = Object.keys(S).filter(function(id){ return !q || HAY[id].indexOf(q) >= 0; })
+      .sort(function(a, b){ return coll.compare(name(a), name(b)); });
+    var cur = state[state.pick];
+    $('plist').innerHTML = ids.length ? ids.map(function(id){
+      return '<li><button type="button" class="pick" data-id="' + id + '"' + (id === cur ? ' aria-current="true"' : '') + '>' +
+        sn(id, true) + '<span class="chips">' + chips(id) + '</span></button></li>';
+    }).join('') : '<li class="none">' + t().none + '</li>';
+  }
+  function openPicker(which, trigger){
+    state.pick = which; lastTrigger = trigger;
+    $('sheetTitle').textContent = which === 'from' ? t().from : t().to;
+    $('q').value = '';
+    $('sheet').hidden = false;
+    renderPickList();
+    $('q').focus();
+  }
+  function closePicker(){
+    $('sheet').hidden = true;
+    if(lastTrigger) lastTrigger.focus();
+  }
+  function choose(id){
+    state[state.pick] = id; state.sample = false;
+    closePicker(); render();
+  }
+
+  $('fromBtn').addEventListener('click', function(e){ openPicker('from', e.currentTarget); });
+  $('toBtn').addEventListener('click', function(e){ openPicker('to', e.currentTarget); });
+  $('sheetClose').addEventListener('click', closePicker);
+  $('sheet').addEventListener('click', function(e){ if(e.target === $('sheet')) closePicker(); });
+  $('q').addEventListener('input', renderPickList);
+  $('q').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ var first = $('plist').querySelector('.pick'); if(first){ e.preventDefault(); choose(first.getAttribute('data-id')); } }
+  });
+  $('plist').addEventListener('click', function(e){
+    var b = e.target.closest('.pick'); if(b) choose(b.getAttribute('data-id'));
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !$('sheet').hidden) closePicker(); });
+  $('swap').addEventListener('click', function(){
+    var f = state.from; state.from = state.to; state.to = f; state.sample = false; render();
+  });
+  $('modeFast').addEventListener('click', function(){ state.mode = 'fast'; render(); });
+  $('modeFew').addEventListener('click', function(){ state.mode = 'fewest'; render(); });
+  function setLang(l){
+    state.lang = l;
+    try{ localStorage.setItem('mashwar-lang', l); }catch(e){}
+    render();
+  }
+  $('langEn').addEventListener('click', function(){ setLang('en'); });
+  $('langAr').addEventListener('click', function(){ setLang('ar'); });
+  $('dir').addEventListener('toggle', function(e){
+    var d = e.target; if(d && d.getAttribute) state.open[d.getAttribute('data-ln')] = d.open;
+  }, true);
+
+  render();
+})();
+</script>
+
+</body></html>
